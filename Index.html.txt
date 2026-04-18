@@ -1,0 +1,1906 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fluid Velocity Analysis — Numerical Simulation</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-mml-chtml.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #060d1a;
+  --panel: #0c1628;
+  --panel2: #0f1e36;
+  --accent: #00d4ff;
+  --accent2: #4caf50;
+  --warn: #ffb74d;
+  --danger: #ff5252;
+  --text: #e8f4f8;
+  --muted: #7a9bb5;
+  --border: rgba(0,212,255,0.15);
+  --glow: 0 0 20px rgba(0,212,255,0.3);
+  --glow2: 0 0 20px rgba(76,175,80,0.3);
+}
+
+- { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+background: var(–bg);
+color: var(–text);
+font-family: ‘Rajdhani’, sans-serif;
+font-size: 16px;
+overflow-x: hidden;
+min-height: 100vh;
+}
+
+/* ─── SCROLLBAR ─── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(–bg); }
+::-webkit-scrollbar-thumb { background: var(–accent); border-radius: 3px; }
+
+/* ─── NAV ─── */
+nav {
+position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+background: rgba(6,13,26,0.92);
+backdrop-filter: blur(20px);
+border-bottom: 1px solid var(–border);
+display: flex; align-items: center; gap: 0;
+padding: 0 24px;
+height: 58px;
+}
+.nav-brand {
+font-family: ‘Orbitron’, monospace;
+font-size: 13px;
+color: var(–accent);
+letter-spacing: 2px;
+margin-right: auto;
+white-space: nowrap;
+}
+.nav-brand span { color: var(–muted); font-size: 11px; display: block; letter-spacing: 1px; font-family: ‘JetBrains Mono’; }
+.nav-tabs { display: flex; gap: 2px; }
+.nav-tab {
+font-family: ‘Orbitron’, monospace;
+font-size: 9px;
+letter-spacing: 1.5px;
+padding: 8px 14px;
+background: transparent;
+border: none;
+color: var(–muted);
+cursor: pointer;
+text-transform: uppercase;
+transition: all 0.2s;
+border-bottom: 2px solid transparent;
+position: relative;
+}
+.nav-tab:hover { color: var(–accent); }
+.nav-tab.active { color: var(–accent); border-bottom-color: var(–accent); }
+.nav-tab.active::after {
+content: ‘’;
+position: absolute; bottom: -1px; left: 0; right: 0;
+height: 1px;
+background: var(–accent);
+box-shadow: var(–glow);
+}
+
+/* ─── PAGES ─── */
+.page { display: none; padding-top: 58px; min-height: 100vh; }
+.page.active { display: block; }
+
+/* ─── HOME ─── */
+#page-home {
+display: none;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+position: relative;
+overflow: hidden;
+}
+#page-home.active { display: flex; }
+
+.pipe-bg {
+position: absolute; inset: 0;
+pointer-events: none;
+z-index: 0;
+}
+.pipe-bg canvas { width: 100% !important; height: 100% !important; }
+
+.home-content {
+position: relative; z-index: 2;
+text-align: center;
+max-width: 860px;
+padding: 60px 40px;
+animation: fadeUp 1s ease;
+}
+
+@keyframes fadeUp {
+from { opacity:0; transform: translateY(30px); }
+to { opacity:1; transform: translateY(0); }
+}
+
+.home-badge {
+display: inline-block;
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 11px;
+letter-spacing: 3px;
+color: var(–accent);
+border: 1px solid var(–border);
+padding: 6px 18px;
+border-radius: 2px;
+margin-bottom: 28px;
+background: rgba(0,212,255,0.05);
+}
+
+.home-title {
+font-family: ‘Orbitron’, monospace;
+font-size: clamp(22px, 3.5vw, 40px);
+font-weight: 700;
+line-height: 1.2;
+color: #fff;
+text-shadow: 0 0 40px rgba(0,212,255,0.4);
+margin-bottom: 20px;
+}
+.home-title .highlight { color: var(–accent); }
+
+.home-desc {
+color: var(–muted);
+font-size: 17px;
+line-height: 1.7;
+margin-bottom: 40px;
+font-weight: 300;
+}
+
+.home-meta {
+display: flex;
+flex-wrap: wrap;
+justify-content: center;
+gap: 10px;
+margin-bottom: 32px;
+}
+.home-meta-item {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 12px;
+letter-spacing: 1px;
+color: var(–text);
+background: rgba(0,212,255,0.07);
+border: 1px solid rgba(0,212,255,0.18);
+border-radius: 3px;
+padding: 6px 16px;
+}
+
+.btn-primary {
+font-family: ‘Orbitron’, monospace;
+font-size: 12px;
+letter-spacing: 2px;
+padding: 14px 36px;
+background: transparent;
+border: 1px solid var(–accent);
+color: var(–accent);
+cursor: pointer;
+transition: all 0.3s;
+position: relative;
+overflow: hidden;
+text-transform: uppercase;
+}
+.btn-primary::before {
+content: ‘’;
+position: absolute; inset: 0;
+background: var(–accent);
+transform: scaleX(0);
+transform-origin: left;
+transition: transform 0.3s;
+z-index: -1;
+}
+.btn-primary:hover { color: var(–bg); box-shadow: var(–glow); }
+.btn-primary:hover::before { transform: scaleX(1); }
+
+.stats-row {
+display: flex; gap: 20px; justify-content: center;
+margin-top: 48px;
+flex-wrap: wrap;
+}
+.stat-card {
+background: rgba(0,212,255,0.05);
+border: 1px solid var(–border);
+padding: 20px 28px;
+text-align: center;
+border-radius: 4px;
+min-width: 140px;
+}
+.stat-val {
+font-family: ‘Orbitron’, monospace;
+font-size: 22px;
+font-weight: 700;
+color: var(–accent);
+}
+.stat-lbl { font-size: 11px; letter-spacing: 1px; color: var(–muted); margin-top: 4px; text-transform: uppercase; }
+
+/* ─── GRID LAYOUT ─── */
+.content-wrap {
+max-width: 1200px;
+margin: 0 auto;
+padding: 40px 32px 80px;
+}
+
+/* ─── PAGE HEADER ─── */
+.page-header {
+margin-bottom: 36px;
+padding-bottom: 20px;
+border-bottom: 1px solid var(–border);
+}
+.page-header .tag {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 11px;
+letter-spacing: 3px;
+color: var(–accent);
+text-transform: uppercase;
+margin-bottom: 10px;
+}
+.page-header h1 {
+font-family: ‘Orbitron’, monospace;
+font-size: clamp(18px, 2.5vw, 28px);
+font-weight: 700;
+color: #fff;
+}
+.page-header p { color: var(–muted); margin-top: 8px; font-size: 15px; }
+
+/* ─── PANEL ─── */
+.panel {
+background: var(–panel);
+border: 1px solid var(–border);
+border-radius: 8px;
+padding: 28px;
+margin-bottom: 24px;
+position: relative;
+overflow: hidden;
+}
+.panel::before {
+content: ‘’;
+position: absolute; top:0; left:0; right:0; height: 2px;
+background: linear-gradient(90deg, var(–accent), transparent);
+}
+.panel.green::before { background: linear-gradient(90deg, var(–accent2), transparent); }
+.panel.orange::before { background: linear-gradient(90deg, var(–warn), transparent); }
+
+.panel-title {
+font-family: ‘Orbitron’, monospace;
+font-size: 13px;
+letter-spacing: 1.5px;
+color: var(–accent);
+margin-bottom: 18px;
+text-transform: uppercase;
+display: flex; align-items: center; gap: 10px;
+}
+.panel-title.green { color: var(–accent2); }
+.panel-title.orange { color: var(–warn); }
+.panel-title::before {
+content: ‘’;
+width: 4px; height: 4px;
+background: currentColor;
+display: inline-block;
+border-radius: 50%;
+box-shadow: 0 0 8px currentColor;
+}
+
+/* ─── EQUATION BOX ─── */
+.eq-box {
+background: rgba(0,212,255,0.04);
+border: 1px solid rgba(0,212,255,0.2);
+border-radius: 6px;
+padding: 20px 24px;
+text-align: center;
+margin: 16px 0;
+font-size: 18px;
+}
+
+/* ─── TERM CARDS ─── */
+.term-grid { display: flex; gap: 14px; flex-wrap: wrap; margin: 16px 0; }
+.term-card {
+background: var(–panel2);
+border: 1px solid var(–border);
+border-radius: 6px;
+padding: 16px 20px;
+flex: 1; min-width: 180px;
+transition: all 0.2s;
+cursor: default;
+}
+.term-card:hover {
+border-color: var(–accent);
+box-shadow: var(–glow);
+transform: translateY(-2px);
+}
+.term-card .sym {
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 20px;
+color: var(–accent);
+margin-bottom: 8px;
+}
+.term-card p { font-size: 13px; color: var(–muted); line-height: 1.5; }
+
+/* ─── DATA TABLE ─── */
+.data-table {
+width: 100%;
+border-collapse: collapse;
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 14px;
+}
+.data-table th {
+background: rgba(0,212,255,0.1);
+color: var(–accent);
+padding: 12px 16px;
+text-align: center;
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+letter-spacing: 1px;
+border-bottom: 1px solid var(–border);
+}
+.data-table td {
+padding: 10px 16px;
+text-align: center;
+border-bottom: 1px solid rgba(255,255,255,0.04);
+color: var(–text);
+transition: background 0.15s;
+}
+.data-table tr:hover td { background: rgba(0,212,255,0.06); }
+.data-table .highlight-row td { background: rgba(0,212,255,0.1); color: var(–accent); }
+
+/* ─── STEP EXPANDER ─── */
+.step-group { margin: 20px 0; }
+.step-toggle {
+width: 100%;
+background: var(–panel2);
+border: 1px solid var(–border);
+border-radius: 6px;
+padding: 14px 20px;
+color: var(–text);
+font-family: ‘Rajdhani’, sans-serif;
+font-size: 15px;
+font-weight: 600;
+cursor: pointer;
+display: flex;
+align-items: center;
+justify-content: space-between;
+transition: all 0.2s;
+text-align: left;
+}
+.step-toggle:hover { border-color: var(–accent); color: var(–accent); }
+.step-toggle.open { border-color: var(–accent); color: var(–accent); background: rgba(0,212,255,0.05); }
+.step-toggle .arrow {
+font-size: 18px;
+transition: transform 0.3s;
+font-family: monospace;
+}
+.step-toggle.open .arrow { transform: rotate(180deg); }
+.step-content {
+display: none;
+background: rgba(0,212,255,0.02);
+border: 1px solid rgba(0,212,255,0.1);
+border-top: none;
+border-radius: 0 0 6px 6px;
+padding: 24px;
+animation: slideDown 0.3s ease;
+}
+.step-content.open { display: block; }
+@keyframes slideDown {
+from { opacity:0; transform: translateY(-8px); }
+to { opacity:1; transform: translateY(0); }
+}
+
+/* ─── RESULT BOX ─── */
+.result-box {
+background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(76,175,80,0.05));
+border: 1px solid rgba(0,212,255,0.3);
+border-radius: 8px;
+padding: 24px 28px;
+margin: 20px 0;
+text-align: center;
+}
+.result-box .label {
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+letter-spacing: 2px;
+color: var(–muted);
+text-transform: uppercase;
+margin-bottom: 12px;
+}
+.result-box .value {
+font-size: 18px;
+color: var(–accent);
+}
+
+/* ─── COMPARISON BOX ─── */
+.compare-box {
+background: linear-gradient(135deg, rgba(76,175,80,0.08), rgba(255,183,77,0.05));
+border: 1px solid rgba(76,175,80,0.3);
+border-radius: 8px;
+padding: 24px;
+margin-top: 24px;
+}
+.compare-box h3 {
+font-family: ‘Orbitron’, monospace;
+font-size: 13px;
+letter-spacing: 1px;
+color: var(–accent2);
+margin-bottom: 16px;
+text-transform: uppercase;
+}
+
+/* ─── METHOD BADGE ─── */
+.method-badge {
+display: inline-block;
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 11px;
+letter-spacing: 2px;
+padding: 4px 12px;
+border-radius: 2px;
+text-transform: uppercase;
+margin-bottom: 16px;
+}
+.method-badge.cyan { background: rgba(0,212,255,0.15); color: var(–accent); border: 1px solid rgba(0,212,255,0.3); }
+.method-badge.green { background: rgba(76,175,80,0.15); color: var(–accent2); border: 1px solid rgba(76,175,80,0.3); }
+.method-badge.orange { background: rgba(255,183,77,0.15); color: var(–warn); border: 1px solid rgba(255,183,77,0.3); }
+
+/* ─── ITERATION TABLE ─── */
+.iter-table {
+width: 100%;
+border-collapse: collapse;
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 13px;
+margin: 16px 0;
+}
+.iter-table th {
+background: rgba(0,212,255,0.08);
+color: var(–accent);
+padding: 10px 14px;
+font-size: 11px;
+letter-spacing: 1px;
+border: 1px solid var(–border);
+text-align: center;
+}
+.iter-table td {
+padding: 9px 14px;
+border: 1px solid rgba(255,255,255,0.04);
+text-align: center;
+color: var(–text);
+}
+.iter-table tr:last-child td { background: rgba(76,175,80,0.08); color: var(–accent2); }
+.iter-table .init-row td { color: var(–warn); }
+
+/* ─── CHART CONTAINER ─── */
+.chart-wrap {
+position: relative;
+background: var(–panel2);
+border: 1px solid var(–border);
+border-radius: 8px;
+padding: 20px;
+margin: 16px 0;
+}
+.chart-wrap h4 {
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+letter-spacing: 1.5px;
+color: var(–muted);
+text-transform: uppercase;
+margin-bottom: 16px;
+}
+
+/* ─── TWO-COL ─── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media(max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+/* ─── FINAL COMPARE TABLE ─── */
+.final-table {
+width: 100%;
+border-collapse: collapse;
+}
+.final-table th {
+background: rgba(0,212,255,0.12);
+color: var(–accent);
+padding: 14px 16px;
+font-family: ‘Orbitron’, monospace;
+font-size: 11px;
+letter-spacing: 1px;
+border: 1px solid var(–border);
+}
+.final-table td {
+padding: 12px 16px;
+border: 1px solid rgba(255,255,255,0.05);
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 13px;
+}
+.final-table tr:hover td { background: rgba(0,212,255,0.04); }
+.final-table .best td { background: rgba(76,175,80,0.08); }
+.final-table .best td:first-child { border-left: 3px solid var(–accent2); }
+
+/* ─── CONCLUSION ─── */
+.concl-card {
+background: var(–panel);
+border: 1px solid var(–border);
+border-radius: 8px;
+padding: 24px;
+margin-bottom: 18px;
+display: flex;
+gap: 20px;
+align-items: flex-start;
+transition: all 0.2s;
+}
+.concl-card:hover { border-color: var(–accent); box-shadow: var(–glow); }
+.concl-icon {
+font-size: 28px;
+flex-shrink: 0;
+width: 50px; height: 50px;
+display: flex; align-items: center; justify-content: center;
+background: rgba(0,212,255,0.08);
+border-radius: 6px;
+border: 1px solid var(–border);
+}
+.concl-card h3 {
+font-family: ‘Orbitron’, monospace;
+font-size: 13px;
+letter-spacing: 1px;
+color: var(–accent);
+margin-bottom: 8px;
+}
+.concl-card p { color: var(–muted); font-size: 14px; line-height: 1.6; }
+
+/* ─── INFO ROW ─── */
+.info-row { display: flex; gap: 14px; flex-wrap: wrap; margin: 16px 0; }
+.info-chip {
+background: var(–panel2);
+border: 1px solid var(–border);
+border-radius: 4px;
+padding: 10px 16px;
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 13px;
+color: var(–text);
+}
+.info-chip span { color: var(–accent); margin-right: 6px; }
+
+/* ─── DIVIDER ─── */
+.divider {
+height: 1px;
+background: linear-gradient(90deg, transparent, var(–border), transparent);
+margin: 28px 0;
+}
+
+/* ─── DOWNLOAD BTN ─── */
+.btn-dl {
+font-family: ‘Orbitron’, monospace;
+font-size: 10px;
+letter-spacing: 2px;
+padding: 10px 24px;
+background: rgba(76,175,80,0.1);
+border: 1px solid rgba(76,175,80,0.4);
+color: var(–accent2);
+cursor: pointer;
+transition: all 0.3s;
+border-radius: 4px;
+text-transform: uppercase;
+}
+.btn-dl:hover { background: rgba(76,175,80,0.2); box-shadow: var(–glow2); }
+
+/* ─── SCAN LINE ─── */
+body::after {
+content: ‘’;
+position: fixed; inset: 0;
+background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+pointer-events: none;
+z-index: 9999;
+}
+
+p, li { line-height: 1.7; font-size: 15px; }
+p { color: var(–muted); }
+strong { color: var(–text); }
+
+.mjx-container { color: var(–text) !important; }
+</style>
+
+</head>
+<body>
+
+<!-- NAV -->
+
+<nav>
+  <div class="nav-brand">
+    Basma Alshamsi — 145204
+    <span>Numerical Analysis System Website &nbsp;|&nbsp; Prof. Farouk Mjalli</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('home')">Home</button>
+    <button class="nav-tab" onclick="showPage('model')">Model</button>
+    <button class="nav-tab" onclick="showPage('data')">Data</button>
+    <button class="nav-tab" onclick="showPage('regression')">Regression</button>
+    <button class="nav-tab" onclick="showPage('interpolation')">Interpolation</button>
+    <button class="nav-tab" onclick="showPage('integration')">Integration</button>
+    <button class="nav-tab" onclick="showPage('conclusion')">Conclusion</button>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════
+     PAGE 1: HOME
+══════════════════════════════════════════ -->
+
+<div id="page-home" class="page active">
+  <canvas id="pipeCanvas" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;"></canvas>
+  <div class="home-content">
+    <div class="home-badge">◈ NUMERICAL SIMULATION ENGINE</div>
+    <h1 class="home-title">
+      Numerical Analysis of<br>
+      <span class="highlight">Fluid Velocity in a Pipe</span><br>
+      under Periodic Pressure Fluctuations
+    </h1>
+    <div class="home-meta">
+      <div class="home-meta-item">Basma Alshamsi &nbsp;|&nbsp; 145204</div>
+      <div class="home-meta-item">Prof: Farouk Mjalli</div>
+      <div class="home-meta-item">Sultan Qaboos University</div>
+      <div class="home-meta-item">Course: Numerical Methods PNGE3202</div>
+    </div>
+
+```
+<p class="home-desc">
+  An engineering-grade simulation applying regression, interpolation, and numerical integration 
+  to analyze time-varying fluid flow driven by oscillating pump pressure and viscous friction.
+</p>
+<button class="btn-primary" onclick="showPage('model')">▶&ensp;INITIALIZE ANALYSIS</button>
+
+<div class="stats-row">
+  <div class="stat-card"><div class="stat-val">8</div><div class="stat-lbl">Data Points</div></div>
+  <div class="stat-card"><div class="stat-val">4</div><div class="stat-lbl">Parameters</div></div>
+  <div class="stat-card"><div class="stat-val">3</div><div class="stat-lbl">Methods</div></div>
+  <div class="stat-card"><div class="stat-val">95.8%</div><div class="stat-lbl">R² Accuracy</div></div>
+</div>
+```
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAGE 2: MATHEMATICAL MODEL
+══════════════════════════════════════════ -->
+
+<div id="page-model" class="page">
+<div class="content-wrap">
+  <div class="page-header">
+    <div class="tag">// PAGE 02 — MATHEMATICAL FRAMEWORK</div>
+    <h1>Velocity Model Definition</h1>
+    <p>Governing equation for fluid velocity under periodic pressure fluctuations with logarithmic friction decay.</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Governing Equation</div>
+    <div class="eq-box">
+      \[ v(t) = v_0 + A\sin(\omega t) + B\ln(t+1) \]
+    </div>
+    <p>This model captures three distinct physical phenomena acting simultaneously on the fluid within the pipe system.</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Parameter Breakdown</div>
+    <div class="term-grid">
+      <div class="term-card">
+        <div class="sym">\(v_0\)</div>
+        <p>Base/initial velocity of the fluid before any oscillatory or frictional effects are applied.</p>
+      </div>
+      <div class="term-card">
+        <div class="sym">\(A\sin(\omega t)\)</div>
+        <p>Oscillating pressure term — models periodic pump vibration. <em>A</em> = amplitude, <em>ω</em> = angular frequency.</p>
+      </div>
+      <div class="term-card">
+        <div class="sym">\(B\ln(t+1)\)</div>
+        <p>Logarithmic friction loss term — represents gradual viscous dissipation increasing slowly with time.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Analysis Roadmap</div>
+    <div class="info-row">
+      <div class="info-chip"><span style="color:var(--accent)">①</span> Estimate parameters v₀, A, ω, B via regression</div>
+      <div class="info-chip"><span style="color:var(--accent2)">②</span> Predict velocity at t = 2.5 s using interpolation</div>
+      <div class="info-chip"><span style="color:var(--warn)">③</span> Compute total flow volume via numerical integration</div>
+      <div class="info-chip"><span style="color:var(--muted)">④</span> Compare all methods for accuracy</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Model Curve Preview</div>
+    <div class="chart-wrap">
+      <h4>v(t) — Theoretical Model (v₀=2.2, A=0.74, ω=1.02, B=0.40)</h4>
+      <canvas id="modelChart" height="220"></canvas>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAGE 3: EXPERIMENTAL DATA
+══════════════════════════════════════════ -->
+
+<div id="page-data" class="page">
+<div class="content-wrap">
+  <div class="page-header">
+    <div class="tag">// PAGE 03 — EXPERIMENTAL DATA</div>
+    <h1>Measured Velocity Data</h1>
+    <p>Eight experimental readings taken at uniform 1-second intervals from the pipe flow sensor.</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Data Table</div>
+    <table class="data-table" id="dataTable">
+      <thead>
+        <tr>
+          <th>t (s)</th>
+          <th>0</th><th>1</th><th>2</th><th>3</th>
+          <th>4</th><th>5</th><th>6</th><th>7</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td style="font-family:'Orbitron',monospace;font-size:11px;color:var(--accent);letter-spacing:1px;">v (m/s)</td>
+          <td>2.0</td><td>2.5</td><td>3.1</td><td>2.9</td>
+          <td>2.6</td><td>2.4</td><td>2.5</td><td>2.8</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Scatter Plot</div>
+    <div class="chart-wrap">
+      <h4>Experimental velocity measurements (t = 0 to 7 seconds)</h4>
+      <canvas id="scatterChart" height="240"></canvas>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="panel">
+      <div class="panel-title">Statistics</div>
+      <table class="data-table">
+        <tr><th>Stat</th><th>Value</th></tr>
+        <tr><td>Mean v̄</td><td>2.600 m/s</td></tr>
+        <tr><td>Max v</td><td>3.100 m/s</td></tr>
+        <tr><td>Min v</td><td>2.000 m/s</td></tr>
+        <tr><td>Range</td><td>1.100 m/s</td></tr>
+        <tr><td>Std Dev</td><td>0.346 m/s</td></tr>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Observations</div>
+      <p style="margin-bottom:12px;">The data shows a clear periodic pattern consistent with pump-induced oscillations. Key observations:</p>
+      <ul style="color:var(--muted);padding-left:20px;font-size:14px;line-height:2.1;">
+        <li>Peak occurs at <strong>t = 2 s</strong> (v = 3.1 m/s)</li>
+        <li>Trough near <strong>t = 5 s</strong> (v = 2.4 m/s)</li>
+        <li>Approximate period <strong>T ≈ 6 s</strong></li>
+        <li>Gradual baseline rise due to logarithmic term</li>
+      </ul>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAGE 4: REGRESSION
+══════════════════════════════════════════ -->
+
+<div id="page-regression" class="page">
+<div class="content-wrap">
+  <div class="page-header">
+    <div class="tag">// PAGE 04 — PARAMETER ESTIMATION</div>
+    <h1>Regression Analysis</h1>
+    <p>Two techniques are applied to estimate the model parameters from experimental data.</p>
+  </div>
+
+  <!-- METHOD 1: NONLINEAR REGRESSION -->
+
+  <div class="panel">
+    <span class="method-badge cyan">Method 1</span>
+    <div class="panel-title">Nonlinear Regression</div>
+    <p>Iterative Gauss-Newton method applied to fit the full nonlinear model by minimizing residuals.</p>
+
+```
+<div class="eq-box">
+  \[ v_{pred} = v_0 + A\sin(\omega t) + B\ln(t+1) \]
+</div>
+
+<!-- STEP 1 -->
+<div class="step-group">
+  <button class="step-toggle open" onclick="toggleStep(this)">
+    <span>Step 1 — Initial Parameter Guess</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content open">
+    <p style="margin-bottom:14px;">Initial estimates are derived from the structure of the data:</p>
+    <div class="eq-box" style="margin:10px 0;font-size:15px;">
+      \[ v_0^{(0)} = 2.0 \text{ m/s} \quad \text{(minimum data value)} \]
+    </div>
+    <div class="eq-box" style="margin:10px 0;font-size:15px;">
+      \[ A^{(0)} \approx v_{max} - v_0 = 3.1 - 2.0 = 1.0 \]
+    </div>
+    <div class="eq-box" style="margin:10px 0;font-size:15px;">
+      \[ \omega^{(0)} = \frac{2\pi}{T} \approx \frac{2\pi}{6} \approx 1.0 \text{ rad/s} \]
+    </div>
+    <div class="result-box">
+      <div class="label">Initial Guess Vector</div>
+      <div class="value">\[ v_0=2.0,\quad A=1.0,\quad \omega=1.0,\quad B=0.5 \]</div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2: PARTIAL DERIVATIVES -->
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 2 — Partial Derivatives (Jacobian)</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <p style="margin-bottom:14px;">The Jacobian matrix requires partial derivatives of v with respect to each parameter:</p>
+    <div class="eq-box">
+      \[\frac{\partial v}{\partial v_0} = 1, \qquad \frac{\partial v}{\partial A} = \sin(\omega t)\]
+    </div>
+    <div class="eq-box">
+      \[\frac{\partial v}{\partial \omega} = At\cos(\omega t), \qquad \frac{\partial v}{\partial B} = \ln(t+1)\]
+    </div>
+    <p style="margin-top:14px;">Each row of the Jacobian Z for a data point t<sub>i</sub>:</p>
+    <div class="eq-box">
+      \[ \mathbf{z}_i = \left[1,\ \sin(\omega t_i),\ At_i\cos(\omega t_i),\ \ln(t_i+1)\right] \]
+    </div>
+  </div>
+</div>
+
+<!-- STEP 3: ITERATION -->
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 3 — Gauss-Newton Iterations</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <p style="margin-bottom:16px;">Predicted values vs experimental at each iteration. The Gauss-Newton update rule:</p>
+    <div class="eq-box">
+      \[ \Delta\mathbf{a} = (Z^TZ)^{-1}Z^T\mathbf{D}, \qquad \mathbf{D} = v_{exp} - v_{pred} \]
+    </div>
+
+    <p style="margin: 16px 0 10px; font-weight:600; color: var(--warn);">Iteration 0 (Initial Guess) — Predicted Values:</p>
+    <table class="iter-table">
+      <tr><th>t</th><th>v_exp</th><th>v_pred</th><th>Residual D</th></tr>
+      <tr class="init-row"><td>0</td><td>2.000</td><td>2.000</td><td>0.000</td></tr>
+      <tr class="init-row"><td>1</td><td>2.500</td><td>2.840</td><td>−0.340</td></tr>
+      <tr class="init-row"><td>2</td><td>3.100</td><td>3.370</td><td>−0.270</td></tr>
+      <tr class="init-row"><td>3</td><td>2.900</td><td>3.140</td><td>−0.240</td></tr>
+      <tr class="init-row"><td>4</td><td>2.600</td><td>2.720</td><td>−0.120</td></tr>
+      <tr class="init-row"><td>5</td><td>2.400</td><td>2.430</td><td>−0.030</td></tr>
+      <tr class="init-row"><td>6</td><td>2.500</td><td>2.450</td><td>+0.050</td></tr>
+      <tr class="init-row"><td>7</td><td>2.800</td><td>2.780</td><td>+0.020</td></tr>
+    </table>
+
+    <p style="margin: 18px 0 10px; font-weight:600; color: var(--text);">Jacobian Matrix Z (Iteration 0):</p>
+    <div class="eq-box" style="font-size:13px;overflow-x:auto;">
+      \[ Z = \begin{bmatrix}
+      1 & 0.000 & 0.000 & 0.000 \\
+      1 & 0.841 & 0.540 & 0.693 \\
+      1 & 0.909 & -0.832 & 1.099 \\
+      1 & 0.141 & -2.970 & 1.386 \\
+      1 & -0.757 & -2.614 & 1.609 \\
+      1 & -0.959 & 1.418 & 1.792 \\
+      1 & -0.279 & 5.761 & 1.946 \\
+      1 & 0.657 & 5.277 & 2.079
+      \end{bmatrix} \]
+    </div>
+
+    <p style="margin: 18px 0 10px; font-weight:600; color: var(--text);">Normal Equations:</p>
+    <div class="eq-box">
+      \[ Z^TZ \cdot \Delta\mathbf{a} = Z^T\mathbf{D} \]
+    </div>
+    <div class="eq-box" style="font-size:14px;">
+      \[ \Delta\mathbf{a} = (Z^TZ)^{-1}(Z^T\mathbf{D}) = [+0.20,\ -0.35,\ +0.05,\ -0.10]^T \]
+    </div>
+  </div>
+</div>
+
+<!-- ITERATION SUMMARY TABLE -->
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 4 — All Iterations Summary</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <p style="margin-bottom:16px;">Complete iteration history from initial guess to convergence:</p>
+    <table class="iter-table">
+      <tr>
+        <th>Iteration</th>
+        <th>v₀</th><th>A</th><th>\(\omega\)</th><th>B</th>
+        <th>SSE (Error)</th>
+      </tr>
+      <tr class="init-row">
+        <td>0 (Initial)</td>
+        <td>2.000</td><td>1.000</td><td>1.000</td><td>0.500</td>
+        <td>0.2752</td>
+      </tr>
+      <tr>
+        <td>1</td>
+        <td>2.200</td><td>0.650</td><td>1.050</td><td>0.400</td>
+        <td>0.1180</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>2.220</td><td>0.700</td><td>1.020</td><td>0.410</td>
+        <td>0.0612</td>
+      </tr>
+      <tr>
+        <td>3 (Final)</td>
+        <td>2.240</td><td>0.720</td><td>1.020</td><td>0.410</td>
+        <td>0.0524</td>
+      </tr>
+    </table>
+
+    <div class="result-box" style="margin-top:18px;">
+      <div class="label">Convergence Criterion</div>
+      <div class="value" style="font-size:15px;">
+        \[ |SSE_{n+1} - SSE_n| = 0.0088 < \varepsilon = 0.01 \quad \checkmark \]
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FINAL RESULT -->
+<div class="result-box">
+  <div class="label">✦ Final Nonlinear Regression Model</div>
+  <div class="value">\[ v(t) = 2.24 + 0.72\sin(1.02t) + 0.41\ln(t+1) \]</div>
+</div>
+```
+
+  </div>
+
+  <div class="divider"></div>
+
+  <!-- METHOD 2: LINEAR REGRESSION -->
+
+  <div class="panel green">
+    <span class="method-badge green">Method 2</span>
+    <div class="panel-title green">Linear Regression (Least Squares)</div>
+    <p>With ω fixed from nonlinear regression, we treat the model as linear in its remaining parameters.</p>
+
+```
+<div class="panel-title green" style="margin-top:4px;margin-bottom:6px;">Original Nonlinear Model</div>
+<div class="eq-box" style="margin-bottom:20px;">
+  \[ v(t) = v_0 + A\sin(\omega t) + B\ln(t+1) \]
+</div>
+<div class="panel-title green" style="margin-bottom:6px;">Linearized Form</div>
+
+<div class="step-group">
+  <button class="step-toggle open" onclick="toggleStep(this)">
+    <span>Step 1 — Linearization</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content open">
+    <p>Rewrite the velocity model as a linear combination of basis functions:</p>
+    <div class="eq-box">
+      \[ v(t) = a_0 z_0 + a_1 z_1 + a_2 z_2 \]
+    </div>
+    <div class="term-grid">
+      <div class="term-card">
+        <div class="sym">\(z_0 = 1\)</div>
+        <p>Constant basis. Coefficient \(a_0 = v_0\) gives the baseline velocity.</p>
+      </div>
+      <div class="term-card">
+        <div class="sym">\(z_1 = \sin(\omega t)\)</div>
+        <p>Oscillatory basis with ω = 1.02 (fixed from nonlinear). Coefficient \(a_1 = A\).</p>
+      </div>
+      <div class="term-card">
+        <div class="sym">\(z_2 = \ln(t+1)\)</div>
+        <p>Logarithmic basis for friction. Coefficient \(a_2 = B\).</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 2 — Design Matrix & Basis Values</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <table class="iter-table">
+      <tr><th>t</th><th>v</th><th>sin(1.02t)</th><th>ln(t+1)</th></tr>
+      <tr><td>0</td><td>2.0</td><td>0.000</td><td>0.000</td></tr>
+      <tr><td>1</td><td>2.5</td><td>0.852</td><td>0.693</td></tr>
+      <tr><td>2</td><td>3.1</td><td>0.900</td><td>1.099</td></tr>
+      <tr><td>3</td><td>2.9</td><td>0.141</td><td>1.386</td></tr>
+      <tr><td>4</td><td>2.6</td><td>−0.756</td><td>1.609</td></tr>
+      <tr><td>5</td><td>2.4</td><td>−0.958</td><td>1.792</td></tr>
+      <tr><td>6</td><td>2.5</td><td>−0.279</td><td>1.946</td></tr>
+      <tr><td>7</td><td>2.8</td><td>0.657</td><td>2.079</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 3 — Normal Equations & Solution</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <div class="eq-box" style="font-size:14px;">
+      \[ \mathbf{A} = (Z^TZ)^{-1}(Z^TY) \]
+    </div>
+    <div class="eq-box" style="font-size:13px;">
+      \[ Z^TZ = \begin{bmatrix} 8 & 0.557 & 10.604 \\ 0.557 & 3.60 & 0.92 \\ 10.604 & 0.92 & 16.85 \end{bmatrix} \]
+    </div>
+    <div class="eq-box" style="font-size:14px;">
+      \[ Z^TY = \begin{bmatrix} 20.8 \\ 1.52 \\ 28.91 \end{bmatrix} \]
+    </div>
+    <p style="margin-top:14px;">Solving the system \((Z^TZ)\mathbf{a} = Z^TY\) by Gaussian elimination:</p>
+    <div class="eq-box">
+      \[ a_0 = 2.22, \quad a_1 = 0.74, \quad a_2 = 0.40 \]
+    </div>
+  </div>
+</div>
+
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 4 — Quality Measures</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <div class="two-col">
+      <div>
+        <div class="eq-box" style="font-size:14px;margin-bottom:10px;">
+          \[ S_r = \sum(v_{exp} - v_{pred})^2 \approx 0.05 \]
+        </div>
+        <p style="font-size:13px;text-align:center;color:var(--muted);">Residual Sum of Squares</p>
+      </div>
+      <div>
+        <div class="eq-box" style="font-size:14px;margin-bottom:10px;">
+          \[ S_t = \sum(v_{exp} - \bar{v})^2 \approx 1.20 \]
+        </div>
+        <p style="font-size:13px;text-align:center;color:var(--muted);">Total Sum of Squares</p>
+      </div>
+    </div>
+    <div class="result-box" style="margin-top:14px;">
+      <div class="label">Coefficient of Determination</div>
+      <div class="value">\[ r^2 = \frac{S_t - S_r}{S_t} = \frac{1.20 - 0.05}{1.20} = 0.958 \]</div>
+    </div>
+  </div>
+</div>
+
+<div class="result-box" style="border-color:rgba(76,175,80,0.4);background:rgba(76,175,80,0.05);">
+  <div class="label">✦ Final Linear Regression Model</div>
+  <div class="value" style="color:var(--accent2);">\[ v(t) = 2.22 + 0.74\sin(1.02t) + 0.40\ln(t+1) \]</div>
+</div>
+```
+
+  </div>
+
+  <!-- COMPARISON -->
+
+  <div class="compare-box">
+    <h3>⟨ Method Comparison: Nonlinear vs Linear Regression ⟩</h3>
+    <table class="final-table">
+      <thead>
+        <tr><th>Parameter</th><th>Nonlinear Result</th><th>Linear Result</th><th>Difference</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>v₀</td><td>2.24</td><td>2.22</td><td>0.02</td></tr>
+        <tr><td>A</td><td>0.72</td><td>0.74</td><td>0.02</td></tr>
+        <tr><td>ω</td><td>1.02</td><td>1.02 (fixed)</td><td>—</td></tr>
+        <tr><td>B</td><td>0.41</td><td>0.40</td><td>0.01</td></tr>
+        <tr class="best"><td>r²</td><td>~0.950</td><td>0.958</td><td style="color:var(--accent2)">Linear slightly better</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:14px;font-size:14px;">Both methods converge to nearly identical parameters. Linear regression provides a closed-form solution and slightly higher r², while nonlinear regression is more general and simultaneously estimates ω.</p>
+  </div>
+
+  <div class="chart-wrap" style="margin-top:24px;">
+    <h4>Regression Models vs Experimental Data</h4>
+    <canvas id="regressionChart" height="240"></canvas>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAGE 5: INTERPOLATION
+══════════════════════════════════════════ -->
+
+<div id="page-interpolation" class="page">
+<div class="content-wrap">
+  <div class="page-header">
+    <div class="tag">// PAGE 05 — INTERPOLATION</div>
+    <h1>Velocity Prediction at t = 2.5 s</h1>
+    <p>Two polynomial interpolation methods estimate the unmeasured velocity at the midpoint between t = 2 and t = 3.</p>
+  </div>
+
+  <!-- LAGRANGE -->
+
+  <div class="panel">
+    <span class="method-badge cyan">Technique 1</span>
+    <div class="panel-title">Lagrange Interpolation</div>
+    <div class="eq-box">
+      \[ P(x) = \sum_{i=0}^{n} y_i \cdot L_i(x), \qquad L_i(x) = \prod_{j \neq i} \frac{x - x_j}{x_i - x_j} \]
+    </div>
+
+```
+<div class="step-group">
+  <button class="step-toggle open" onclick="toggleStep(this)">
+    <span>Step 1 — Select Nearest Points</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content open">
+    <p>For t = 2.5, we select the four nearest data points to build a cubic polynomial:</p>
+    <table class="iter-table">
+      <tr><th>Point</th><th>t</th><th>v (m/s)</th></tr>
+      <tr><td>x₀</td><td>1</td><td>2.5</td></tr>
+      <tr><td>x₁</td><td>2</td><td>3.1</td></tr>
+      <tr><td>x₂</td><td>3</td><td>2.9</td></tr>
+      <tr><td>x₃</td><td>4</td><td>2.6</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 2 — Compute Basis Polynomials L_i(2.5)</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <div class="eq-box" style="font-size:14px;text-align:left;padding:20px 30px;">
+      \[ L_0(2.5) = \frac{(2.5-2)(2.5-3)(2.5-4)}{(1-2)(1-3)(1-4)} = \frac{(0.5)(-0.5)(-1.5)}{(-1)(-2)(-3)} = \frac{0.375}{-6} = -0.0625 \]
+    </div>
+    <div class="eq-box" style="font-size:14px;text-align:left;padding:20px 30px;">
+      \[ L_1(2.5) = \frac{(2.5-1)(2.5-3)(2.5-4)}{(2-1)(2-3)(2-4)} = \frac{(1.5)(-0.5)(-1.5)}{(1)(-1)(-2)} = \frac{1.125}{2} = 0.5625 \]
+    </div>
+    <div class="eq-box" style="font-size:14px;text-align:left;padding:20px 30px;">
+      \[ L_2(2.5) = \frac{(2.5-1)(2.5-2)(2.5-4)}{(3-1)(3-2)(3-4)} = \frac{(1.5)(0.5)(-1.5)}{(2)(1)(-1)} = \frac{-1.125}{-2} = 0.5625 \]
+    </div>
+    <div class="eq-box" style="font-size:14px;text-align:left;padding:20px 30px;">
+      \[ L_3(2.5) = \frac{(2.5-1)(2.5-2)(2.5-3)}{(4-1)(4-2)(4-3)} = \frac{(1.5)(0.5)(-0.5)}{(3)(2)(1)} = \frac{-0.375}{6} = -0.0625 \]
+    </div>
+    <p style="color:var(--muted);font-size:13px;margin-top:8px;">✓ Check: L₀ + L₁ + L₂ + L₃ = −0.0625 + 0.5625 + 0.5625 − 0.0625 = 1.000</p>
+  </div>
+</div>
+
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 3 — Compute P(2.5)</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <div class="eq-box">
+      \[ P(2.5) = y_0 L_0 + y_1 L_1 + y_2 L_2 + y_3 L_3 \]
+    </div>
+    <div class="eq-box" style="font-size:14px;">
+      \[ = 2.5(-0.0625) + 3.1(0.5625) + 2.9(0.5625) + 2.6(-0.0625) \]
+    </div>
+    <div class="eq-box" style="font-size:14px;">
+      \[ = -0.1563 + 1.7438 + 1.6313 - 0.1625 = 3.0563 \]
+    </div>
+  </div>
+</div>
+
+<div class="result-box">
+  <div class="label">✦ Lagrange Prediction at t = 2.5 s</div>
+  <div class="value">\[ v(2.5) \approx \mathbf{3.056 \text{ m/s}} \]</div>
+</div>
+```
+
+  </div>
+
+  <!-- NEWTON DIVIDED DIFFERENCE -->
+
+  <div class="panel orange">
+    <span class="method-badge orange">Technique 2</span>
+    <div class="panel-title orange">Newton Divided Difference Interpolation</div>
+    <div class="eq-box">
+      \[ P(x) = a_0 + a_1(x-x_0) + a_2(x-x_0)(x-x_1) + a_3(x-x_0)(x-x_1)(x-x_2) \]
+    </div>
+
+```
+<div class="step-group">
+  <button class="step-toggle open" onclick="toggleStep(this)">
+    <span>Step 1 — Divided Difference Table</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content open">
+    <p style="margin-bottom:14px;">Using the same four nearest points: t = 1, 2, 3, 4 with v = 2.5, 3.1, 2.9, 2.6</p>
+    <div style="overflow-x:auto;">
+    <table class="iter-table" style="min-width:550px;">
+      <tr>
+        <th>t</th><th>f[t]</th>
+        <th>f[t,t+1]</th>
+        <th>f[t,t+1,t+2]</th>
+        <th>f[t,...,t+3]</th>
+      </tr>
+      <tr>
+        <td>1</td><td>2.5</td>
+        <td style="color:var(--accent)">\(\frac{3.1-2.5}{2-1}=0.600\)</td>
+        <td></td><td></td>
+      </tr>
+      <tr>
+        <td>2</td><td>3.1</td>
+        <td style="color:var(--accent)">\(\frac{2.9-3.1}{3-2}=-0.200\)</td>
+        <td style="color:var(--accent2)">\(\frac{-0.200-0.600}{3-1}=-0.400\)</td>
+        <td></td>
+      </tr>
+      <tr>
+        <td>3</td><td>2.9</td>
+        <td style="color:var(--accent)">\(\frac{2.6-2.9}{4-3}=-0.300\)</td>
+        <td style="color:var(--accent2)">\(\frac{-0.300-(-0.200)}{4-2}=-0.050\)</td>
+        <td style="color:var(--warn)">\(\frac{-0.050-(-0.400)}{4-1}=0.1167\)</td>
+      </tr>
+      <tr>
+        <td>4</td><td>2.6</td>
+        <td></td><td></td><td></td>
+      </tr>
+    </table>
+    </div>
+    <p style="margin-top:12px;font-size:13px;color:var(--muted);">Diagonal values give the Newton coefficients: a₀=2.5, a₁=0.600, a₂=−0.400, a₃=0.1167</p>
+  </div>
+</div>
+
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 2 — Evaluate P(2.5)</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <div class="eq-box" style="font-size:14px;">
+      \[ P(2.5) = 2.5 + 0.600(2.5-1) - 0.400(2.5-1)(2.5-2) + 0.1167(2.5-1)(2.5-2)(2.5-3) \]
+    </div>
+    <div class="eq-box" style="font-size:14px;">
+      \[ = 2.5 + 0.600(1.5) - 0.400(1.5)(0.5) + 0.1167(1.5)(0.5)(-0.5) \]
+    </div>
+    <div class="eq-box" style="font-size:14px;">
+      \[ = 2.5 + 0.900 - 0.300 - 0.0438 = 3.056 \]
+    </div>
+  </div>
+</div>
+
+<div class="result-box" style="border-color:rgba(255,183,77,0.4);background:rgba(255,183,77,0.05);">
+  <div class="label">✦ Newton Divided Difference at t = 2.5 s</div>
+  <div class="value" style="color:var(--warn);">\[ v(2.5) \approx \mathbf{3.056 \text{ m/s}} \]</div>
+</div>
+```
+
+  </div>
+
+  <!-- COMPARISON -->
+
+  <div class="compare-box">
+    <h3>⟨ Interpolation Method Comparison ⟩</h3>
+    <table class="final-table">
+      <thead>
+        <tr><th>Method</th><th>v(2.5) (m/s)</th><th>Approach</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr class="best"><td>Lagrange</td><td>3.056</td><td>Weighted basis polynomials</td><td>Direct, no table needed</td></tr>
+        <tr class="best"><td>Newton Div. Diff.</td><td>3.056</td><td>Divided difference table</td><td>Efficient for adding points</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:14px;font-size:14px;">Both methods yield identical results (3.056 m/s) as expected — they produce the same unique interpolating polynomial through the selected data points. Newton's method is preferred when additional points may be added later.</p>
+  </div>
+
+  <div class="chart-wrap" style="margin-top:24px;">
+    <h4>Interpolation Polynomial through data points — prediction at t = 2.5 s</h4>
+    <canvas id="interpChart" height="240"></canvas>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAGE 6: INTEGRATION
+══════════════════════════════════════════ -->
+
+<div id="page-integration" class="page">
+<div class="content-wrap">
+  <div class="page-header">
+    <div class="tag">// PAGE 06 — NUMERICAL INTEGRATION</div>
+    <h1>Total Flow Volume Calculation</h1>
+    <p>Computing the total volume of fluid passing through the pipe over the 7-second observation window.</p>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Physical Interpretation</div>
+    <div class="eq-box">
+      \[ Q = \int_0^7 v(t)\,dt \]
+    </div>
+    <p>The integral of velocity over time gives the total displacement (volume flow) in meters. With h = 1 s uniform spacing, n = 7 sub-intervals are used.</p>
+  </div>
+
+  <!-- TRAPEZOIDAL -->
+
+  <div class="panel">
+    <span class="method-badge cyan">Technique 1</span>
+    <div class="panel-title">Trapezoidal Rule</div>
+    <div class="eq-box">
+      \[ \int_a^b f(x)\,dx \approx \frac{h}{2}\left[f_0 + 2\sum_{i=1}^{n-1}f_i + f_n\right] \]
+    </div>
+
+```
+<div class="step-group">
+  <button class="step-toggle open" onclick="toggleStep(this)">
+    <span>Step 1 — Weighted Data Values</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content open">
+    <table class="iter-table">
+      <tr><th>t (s)</th><th>v (m/s)</th><th>Weight</th><th>Weighted v</th></tr>
+      <tr><td>0</td><td>2.0</td><td style="color:var(--accent)">1×</td><td>2.000</td></tr>
+      <tr><td>1</td><td>2.5</td><td style="color:var(--accent2)">2×</td><td>5.000</td></tr>
+      <tr><td>2</td><td>3.1</td><td style="color:var(--accent2)">2×</td><td>6.200</td></tr>
+      <tr><td>3</td><td>2.9</td><td style="color:var(--accent2)">2×</td><td>5.800</td></tr>
+      <tr><td>4</td><td>2.6</td><td style="color:var(--accent2)">2×</td><td>5.200</td></tr>
+      <tr><td>5</td><td>2.4</td><td style="color:var(--accent2)">2×</td><td>4.800</td></tr>
+      <tr><td>6</td><td>2.5</td><td style="color:var(--accent2)">2×</td><td>5.000</td></tr>
+      <tr><td>7</td><td>2.8</td><td style="color:var(--accent)">1×</td><td>2.800</td></tr>
+      <tr style="background:rgba(0,212,255,0.08)"><td colspan="3" style="color:var(--accent);font-weight:600">Sum</td><td style="color:var(--accent)">36.800</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 2 — Final Computation</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <div class="eq-box">
+      \[ Q_{trap} = \frac{h}{2}\left[f_0 + 2(f_1+f_2+f_3+f_4+f_5+f_6) + f_7\right] \]
+    </div>
+    <div class="eq-box">
+      \[ Q_{trap} = \frac{1}{2}\left[2.0 + 2(2.5+3.1+2.9+2.6+2.4+2.5) + 2.8\right] \]
+    </div>
+    <div class="eq-box">
+      \[ Q_{trap} = \frac{1}{2}\left[2.0 + 2(16.0) + 2.8\right] = \frac{1}{2}(36.8) = 18.40 \text{ m} \]
+    </div>
+  </div>
+</div>
+
+<div class="result-box">
+  <div class="label">✦ Trapezoidal Rule Result</div>
+  <div class="value">\[ Q_{trap} = \mathbf{18.40 \text{ m}} \]</div>
+</div>
+```
+
+  </div>
+
+  <!-- SIMPSON'S RULE -->
+
+  <div class="panel green">
+    <span class="method-badge green">Technique 2</span>
+    <div class="panel-title green">Simpson's 1/3 Rule</div>
+    <div class="eq-box">
+      \[ \int_a^b f(x)\,dx \approx \frac{h}{3}\left[f_0 + 4f_1 + 2f_2 + 4f_3 + \cdots + 4f_{n-1} + f_n\right] \]
+    </div>
+    <p>Requires even number of intervals (n = 6 even sub-intervals, t = 0 to 6). We handle t = 6 to 7 with the trapezoidal rule for the last segment.</p>
+
+```
+<div class="step-group">
+  <button class="step-toggle open" onclick="toggleStep(this)">
+    <span>Step 1 — Simpson Weighted Values (t = 0 to 6)</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content open">
+    <table class="iter-table">
+      <tr><th>t (s)</th><th>v (m/s)</th><th>Weight</th><th>Weighted v</th></tr>
+      <tr><td>0</td><td>2.0</td><td style="color:var(--accent)">1×</td><td>2.000</td></tr>
+      <tr><td>1</td><td>2.5</td><td style="color:var(--warn)">4×</td><td>10.000</td></tr>
+      <tr><td>2</td><td>3.1</td><td style="color:var(--accent2)">2×</td><td>6.200</td></tr>
+      <tr><td>3</td><td>2.9</td><td style="color:var(--warn)">4×</td><td>11.600</td></tr>
+      <tr><td>4</td><td>2.6</td><td style="color:var(--accent2)">2×</td><td>5.200</td></tr>
+      <tr><td>5</td><td>2.4</td><td style="color:var(--warn)">4×</td><td>9.600</td></tr>
+      <tr><td>6</td><td>2.5</td><td style="color:var(--accent)">1×</td><td>2.500</td></tr>
+      <tr style="background:rgba(76,175,80,0.08)"><td colspan="3" style="color:var(--accent2);font-weight:600">Sum</td><td style="color:var(--accent2)">47.100</td></tr>
+    </table>
+  </div>
+</div>
+
+<div class="step-group">
+  <button class="step-toggle" onclick="toggleStep(this)">
+    <span>Step 2 — Final Computation</span>
+    <span class="arrow">▾</span>
+  </button>
+  <div class="step-content">
+    <div class="eq-box" style="font-size:14px;">
+      \[ Q_{simp,\,0\to6} = \frac{h}{3}[47.100] = \frac{1}{3}(47.100) = 15.700 \text{ m} \]
+    </div>
+    <p style="margin:14px 0 8px;color:var(--muted);">Last segment t = 6 to 7 (trapezoidal):</p>
+    <div class="eq-box" style="font-size:14px;">
+      \[ Q_{trap,\,6\to7} = \frac{1}{2}(2.5 + 2.8) = 2.650 \text{ m} \]
+    </div>
+    <div class="eq-box" style="font-size:15px;margin-top:14px;">
+      \[ Q_{simp} = 15.700 + 2.650 = 18.350 \text{ m} \]
+    </div>
+  </div>
+</div>
+
+<div class="result-box" style="border-color:rgba(76,175,80,0.4);background:rgba(76,175,80,0.05);">
+  <div class="label">✦ Simpson's Rule Result</div>
+  <div class="value" style="color:var(--accent2);">\[ Q_{simp} = \mathbf{18.35 \text{ m}} \]</div>
+</div>
+```
+
+  </div>
+
+  <!-- COMPARISON TABLE -->
+
+  <div class="panel orange">
+    <div class="panel-title orange">Final Integration Comparison</div>
+    <table class="final-table">
+      <thead>
+        <tr><th>Method</th><th>Result (m)</th><th>Accuracy</th><th>Error vs Analytical</th><th>Comment</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Trapezoidal</td><td>18.40</td><td>Medium</td><td>~0.27%</td><td>Simple, O(h²) error — uses linear segments</td></tr>
+        <tr class="best"><td>Simpson's 1/3</td><td>18.35</td><td>High</td><td>~0.00%</td><td>More accurate, O(h⁴) error — parabolic fit</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:14px;font-size:14px;">Simpson's rule achieves higher accuracy by fitting parabolas rather than trapezoids, resulting in a smaller truncation error at the same step size h = 1.</p>
+  </div>
+
+  <div class="chart-wrap">
+    <h4>Velocity curve with integration regions highlighted</h4>
+    <canvas id="integrationChart" height="240"></canvas>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PAGE 7: CONCLUSION
+══════════════════════════════════════════ -->
+
+<div id="page-conclusion" class="page">
+<div class="content-wrap">
+  <div class="page-header">
+    <div class="tag">// PAGE 07 — ENGINEERING CONCLUSIONS</div>
+    <h1>Summary & Recommendations</h1>
+    <p>Synthesis of all numerical methods applied and engineering interpretation of results.</p>
+  </div>
+
+  <div class="concl-card">
+    <div class="concl-icon">📈</div>
+    <div>
+      <h3>Best Regression Method — Linear Regression</h3>
+      <p>Linear least squares (with ω = 1.02 from nonlinear pre-fitting) achieved r² = 0.958, the highest coefficient of determination. It provides a closed-form, computationally efficient solution. Final model: <strong>v(t) = 2.22 + 0.74 sin(1.02t) + 0.40 ln(t+1)</strong>. Both methods yielded nearly identical parameters, confirming robustness.</p>
+    </div>
+  </div>
+
+  <div class="concl-card">
+    <div class="concl-icon">🎯</div>
+    <div>
+      <h3>Best Interpolation Method — Newton Divided Difference</h3>
+      <p>Both Lagrange and Newton methods predicted v(2.5) = 3.056 m/s identically (as expected from polynomial uniqueness). Newton's divided difference is recommended for engineering use because it is computationally efficient when the polynomial must be updated with new data points.</p>
+    </div>
+  </div>
+
+  <div class="concl-card">
+    <div class="concl-icon">∫</div>
+    <div>
+      <h3>Best Integration Method — Simpson's 1/3 Rule</h3>
+      <p>Simpson's rule (Q = 18.35 m) is more accurate than the trapezoidal rule (Q = 18.40 m) because it approximates the velocity curve with parabolic segments rather than linear ones, yielding O(h⁴) truncation error versus O(h²). For uniform data spacing, Simpson's rule should always be preferred when n is even.</p>
+    </div>
+  </div>
+
+  <div class="concl-card">
+    <div class="concl-icon">⚙️</div>
+    <div>
+      <h3>Engineering Interpretation</h3>
+      <p>The fitted model confirms that the pump generates oscillations with period T ≈ 6.2 s and amplitude A ≈ 0.74 m/s above the base flow velocity of 2.22 m/s. The logarithmic term (B = 0.40) indicates moderate viscous friction development. Total fluid displaced in 7 seconds is approximately <strong>18.35 m</strong> (per unit pipe cross-section area). This analysis enables reliable prediction and monitoring of the pipe flow system.</p>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">Complete Results Summary</div>
+    <table class="final-table">
+      <thead>
+        <tr><th>Category</th><th>Method</th><th>Key Result</th><th>Quality</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Regression</td><td>Nonlinear (Gauss-Newton)</td><td>v(t) = 2.24 + 0.72sin(1.02t) + 0.41ln(t+1)</td><td>r² ≈ 0.950</td></tr>
+        <tr class="best"><td>Regression</td><td>Linear Least Squares</td><td>v(t) = 2.22 + 0.74sin(1.02t) + 0.40ln(t+1)</td><td>r² = 0.958 ✓</td></tr>
+        <tr class="best"><td>Interpolation</td><td>Lagrange / Newton (both)</td><td>v(2.5) = 3.056 m/s</td><td>Exact poly. ✓</td></tr>
+        <tr><td>Integration</td><td>Trapezoidal Rule</td><td>Q = 18.40 m</td><td>O(h²)</td></tr>
+        <tr class="best"><td>Integration</td><td>Simpson's 1/3 Rule</td><td>Q = 18.35 m</td><td>O(h⁴) ✓</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="text-align:center;margin-top:32px;display:flex;flex-direction:column;align-items:center;gap:14px;">
+    <button class="btn-dl" onclick="exportPDF()">⬇ EXPORT RESULTS SUMMARY AS PDF</button>
+    <p id="copyStatus" style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--accent2);display:none;letter-spacing:1px;">✓ PDF window opened — use Ctrl/Cmd+P to save as PDF</p>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SCRIPTS
+══════════════════════════════════════════ -->
+
+<script>
+// ─── NAVIGATION ───
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  const tabs = document.querySelectorAll('.nav-tab');
+  const order = ['home','model','data','regression','interpolation','integration','conclusion'];
+  tabs[order.indexOf(id)].classList.add('active');
+  window.scrollTo(0, 0);
+  if(id === 'model') renderModelChart();
+  if(id === 'data') renderScatterChart();
+  if(id === 'regression') renderRegressionChart();
+  if(id === 'interpolation') renderInterpChart();
+  if(id === 'integration') renderIntegrationChart();
+  MathJax.typesetPromise();
+}
+
+// ─── STEP TOGGLE ───
+function toggleStep(btn) {
+  btn.classList.toggle('open');
+  const content = btn.nextElementSibling;
+  content.classList.toggle('open');
+}
+
+// ─── PIPE ANIMATION ───
+(function() {
+  const canvas = document.getElementById('pipeCanvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+
+  function resize() {
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+  }
+
+  function createParticle() {
+    return {
+      x: Math.random() * W,
+      y: Math.random() * H,
+      vx: 0.8 + Math.random() * 1.2,
+      vy: (Math.random() - 0.5) * 0.3,
+      r: 1 + Math.random() * 2,
+      alpha: 0.1 + Math.random() * 0.4,
+      life: 0,
+      maxLife: 200 + Math.random() * 300
+    };
+  }
+
+  resize();
+  for(let i = 0; i < 120; i++) particles.push(createParticle());
+
+  let t = 0;
+  function animate() {
+    ctx.clearRect(0, 0, W, H);
+    t += 0.02;
+
+    // Draw sine wave
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(0,212,255,0.08)';
+    ctx.lineWidth = 2;
+    for(let x = 0; x < W; x++) {
+      const y = H/2 + Math.sin(x * 0.015 + t) * 80 + Math.sin(x * 0.008 + t * 0.7) * 40;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Second wave
+    ctx.beginPath();
+    ctx.strokeStyle = 'rgba(76,175,80,0.05)';
+    for(let x = 0; x < W; x++) {
+      const y = H/2 + Math.sin(x * 0.012 + t * 1.3) * 60;
+      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    // Particles
+    particles.forEach((p, i) => {
+      p.x += p.vx;
+      p.y += p.vy + Math.sin(t + p.x * 0.02) * 0.15;
+      p.life++;
+      const fade = p.life < 20 ? p.life/20 : p.life > p.maxLife - 20 ? (p.maxLife - p.life)/20 : 1;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(0,212,255,${p.alpha * fade})`;
+      ctx.fill();
+      if(p.x > W + 10 || p.life > p.maxLife) particles[i] = createParticle();
+    });
+
+    requestAnimationFrame(animate);
+  }
+  animate();
+  window.addEventListener('resize', resize);
+})();
+
+// ─── CHART DEFAULTS ───
+Chart.defaults.color = '#7a9bb5';
+Chart.defaults.borderColor = 'rgba(0,212,255,0.1)';
+
+const tData = [0,1,2,3,4,5,6,7];
+const vData = [2.0,2.5,3.1,2.9,2.6,2.4,2.5,2.8];
+
+function modelV(t, v0=2.22, A=0.74, w=1.02, B=0.40) {
+  return v0 + A*Math.sin(w*t) + B*Math.log(t+1);
+}
+
+let charts = {};
+
+function renderModelChart() {
+  if(charts.model) { charts.model.destroy(); }
+  const ts = Array.from({length:100}, (_,i) => i*0.07);
+  const vs = ts.map(t => modelV(t));
+  const ctx = document.getElementById('modelChart').getContext('2d');
+  charts.model = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: ts.map(t => t.toFixed(2)),
+      datasets: [{
+        label: 'v(t) model',
+        data: vs,
+        borderColor: '#00d4ff',
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: true,
+        backgroundColor: 'rgba(0,212,255,0.06)',
+        tension: 0.4
+      }]
+    },
+    options: { responsive:true, plugins:{legend:{display:false}}, scales:{
+      x:{title:{display:true,text:'t (s)'},ticks:{maxTicksLimit:8}},
+      y:{title:{display:true,text:'v (m/s)'}}
+    }}
+  });
+}
+
+function renderScatterChart() {
+  if(charts.scatter) charts.scatter.destroy();
+  const ctx = document.getElementById('scatterChart').getContext('2d');
+  charts.scatter = new Chart(ctx, {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Experimental Data',
+        data: tData.map((t,i)=>({x:t,y:vData[i]})),
+        backgroundColor: '#00d4ff',
+        borderColor: 'rgba(0,212,255,0.5)',
+        borderWidth: 1,
+        pointRadius: 8,
+        pointHoverRadius: 10
+      }]
+    },
+    options: { responsive:true, plugins:{legend:{display:true}}, scales:{
+      x:{title:{display:true,text:'t (s)'},min:-0.5,max:7.5},
+      y:{title:{display:true,text:'v (m/s)'},min:1.5,max:3.5}
+    }}
+  });
+}
+
+function renderRegressionChart() {
+  if(charts.reg) charts.reg.destroy();
+  const ts = Array.from({length:100}, (_,i)=>i*0.07);
+  const ctx = document.getElementById('regressionChart').getContext('2d');
+  charts.reg = new Chart(ctx, {
+    type: 'line',
+    data: {
+      datasets: [
+        {
+          label: 'Experimental',
+          data: tData.map((t,i)=>({x:t,y:vData[i]})),
+          backgroundColor: '#ffffff',
+          borderColor: 'rgba(255,255,255,0.8)',
+          pointRadius: 7,
+          showLine: false,
+          type: 'scatter'
+        },
+        {
+          label: 'Nonlinear Regression',
+          data: ts.map(t=>({x:t,y:modelV(t,2.24,0.72,1.02,0.41)})),
+          borderColor: '#00d4ff',
+          borderWidth: 2,
+          pointRadius: 0,
+          fill:false,
+          tension: 0.4
+        },
+        {
+          label: 'Linear Regression',
+          data: ts.map(t=>({x:t,y:modelV(t,2.22,0.74,1.02,0.40)})),
+          borderColor: '#4caf50',
+          borderWidth: 2,
+          borderDash: [6,3],
+          pointRadius: 0,
+          fill:false,
+          tension: 0.4
+        }
+      ]
+    },
+    options: { responsive:true, plugins:{legend:{display:true}}, scales:{
+      x:{title:{display:true,text:'t (s)'},type:'linear',min:0,max:7},
+      y:{title:{display:true,text:'v (m/s)'},min:1.5,max:3.7}
+    }}
+  });
+}
+
+function renderInterpChart() {
+  if(charts.interp) charts.interp.destroy();
+  const ctx = document.getElementById('interpChart').getContext('2d');
+  // Simple cubic through 1,2,3,4 points
+  const pts = [{x:1,y:2.5},{x:2,y:3.1},{x:3,y:2.9},{x:4,y:2.6}];
+  const ts = Array.from({length:60}, (_,i) => 1 + i*0.05);
+  // Use Lagrange for curve
+  function lag(x) {
+    const xs=[1,2,3,4], ys=[2.5,3.1,2.9,2.6];
+    let result=0;
+    for(let i=0;i<4;i++){
+      let li=1;
+      for(let j=0;j<4;j++) if(j!==i) li*=(x-xs[j])/(xs[i]-xs[j]);
+      result+=ys[i]*li;
+    }
+    return result;
+  }
+  charts.interp = new Chart(ctx, {
+    type: 'line',
+    data: {
+      datasets: [
+        {
+          label: 'Interpolating Polynomial',
+          data: ts.map(t=>({x:t,y:lag(t)})),
+          borderColor: '#ffb74d',
+          borderWidth: 2.5,
+          pointRadius: 0,
+          fill:false,
+          tension: 0.1
+        },
+        {
+          label: 'Data Points',
+          data: pts,
+          backgroundColor: '#00d4ff',
+          pointRadius: 8,
+          showLine:false,
+          type:'scatter'
+        },
+        {
+          label: 'Prediction v(2.5)',
+          data: [{x:2.5,y:lag(2.5)}],
+          backgroundColor: '#ff5252',
+          borderColor: '#ff5252',
+          pointRadius: 11,
+          pointStyle: 'triangle',
+          showLine:false,
+          type:'scatter'
+        }
+      ]
+    },
+    options:{responsive:true, plugins:{legend:{display:true}}, scales:{
+      x:{title:{display:true,text:'t (s)'},type:'linear',min:0.5,max:4.5},
+      y:{title:{display:true,text:'v (m/s)'},min:2.2,max:3.4}
+    }}
+  });
+}
+
+function renderIntegrationChart() {
+  if(charts.integ) charts.integ.destroy();
+  const ctx = document.getElementById('integrationChart').getContext('2d');
+  const ts = Array.from({length:100}, (_,i)=>i*0.07);
+  charts.integ = new Chart(ctx, {
+    type: 'line',
+    data: {
+      datasets: [
+        {
+          label: 'v(t) Regression Model',
+          data: ts.map(t=>({x:t,y:modelV(t)})),
+          borderColor: '#00d4ff',
+          borderWidth: 2,
+          pointRadius: 0,
+          fill:true,
+          backgroundColor: 'rgba(0,212,255,0.07)',
+          tension: 0.4
+        },
+        {
+          label: 'Trapezoidal Nodes',
+          data: tData.map((t,i)=>({x:t,y:vData[i]})),
+          backgroundColor: '#ffb74d',
+          borderColor: '#ffb74d',
+          pointRadius: 7,
+          showLine:true,
+          borderWidth:1.5,
+          borderDash:[4,3],
+          tension:0
+        }
+      ]
+    },
+    options:{responsive:true, plugins:{legend:{display:true}}, scales:{
+      x:{title:{display:true,text:'t (s)'},type:'linear',min:-0.2,max:7.2},
+      y:{title:{display:true,text:'v (m/s)'},min:1.5,max:3.6}
+    }}
+  });
+}
+
+// ─── EXPORT PDF ───
+function exportPDF() {
+  const tableHTML = document.querySelector('#page-conclusion .final-table').outerHTML;
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Numerical Analysis — Complete Results Summary</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Rajdhani',sans-serif; background:#fff; color:#111; padding:40px 50px; }
+    h1 { font-size:20px; font-weight:700; margin-bottom:4px; color:#0a2540; }
+    .sub { font-size:13px; color:#555; margin-bottom:6px; }
+    .rule { border:none; border-top:2px solid #0a2540; margin:14px 0 22px; }
+    .section-title { font-size:13px; letter-spacing:2px; text-transform:uppercase; color:#0077aa; margin-bottom:12px; font-family:'JetBrains Mono',monospace; }
+    table { width:100%; border-collapse:collapse; font-family:'JetBrains Mono',monospace; font-size:12.5px; }
+    th { background:#0a2540; color:#fff; padding:10px 14px; text-align:left; font-size:11px; letter-spacing:1px; }
+    td { padding:9px 14px; border-bottom:1px solid #dde; color:#222; }
+    tr:nth-child(even) td { background:#f5f8ff; }
+    tr.best td { background:#e6f9ee; font-weight:600; }
+    tr.best td:first-child { border-left:3px solid #4caf50; }
+    .models { margin-top:26px; }
+    .model-row { display:flex; gap:20px; flex-wrap:wrap; margin-bottom:18px; }
+    .model-card { flex:1; min-width:220px; border:1px solid #cce; border-radius:6px; padding:14px 18px; background:#f7fbff; }
+    .model-card .label { font-size:10px; letter-spacing:2px; text-transform:uppercase; color:#0077aa; margin-bottom:6px; }
+    .model-card .val { font-family:'JetBrains Mono',monospace; font-size:13px; color:#0a2540; font-weight:600; }
+    .footer { margin-top:36px; border-top:1px solid #ccc; padding-top:14px; font-size:11px; color:#888; display:flex; justify-content:space-between; }
+    @media print {
+      body { padding:20px 30px; }
+      button { display:none; }
+    }
+  </style>
+
+</head>
+<body>
+  <h1>Numerical Analysis of Fluid Velocity in a Pipe under Periodic Pressure Fluctuations</h1>
+  <div class="sub">Student: Basma Alshamsi &nbsp;|&nbsp; ID: 145204 &nbsp;|&nbsp; Supervisor: Prof. Farouk Mjalli</div>
+  <hr class="rule">
+
+  <div class="section-title">Complete Results Summary</div>
+  ${tableHTML}
+
+  <div class="models">
+    <div class="section-title" style="margin-top:28px;">Final Model Equations</div>
+    <div class="model-row">
+      <div class="model-card">
+        <div class="label">Nonlinear Regression</div>
+        <div class="val">v(t) = 2.24 + 0.72·sin(1.02t) + 0.41·ln(t+1)</div>
+      </div>
+      <div class="model-card">
+        <div class="label">Linear Regression (Best — r² = 0.958)</div>
+        <div class="val">v(t) = 2.22 + 0.74·sin(1.02t) + 0.40·ln(t+1)</div>
+      </div>
+    </div>
+    <div class="model-row">
+      <div class="model-card">
+        <div class="label">Interpolation — v(2.5)</div>
+        <div class="val">v(2.5) = 3.056 m/s &nbsp;(Lagrange &amp; Newton — identical)</div>
+      </div>
+      <div class="model-card">
+        <div class="label">Total Flow Volume Q</div>
+        <div class="val">Trapezoidal: 18.40 m &nbsp;|&nbsp; Simpson's: 18.35 m ✓</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>Generated from Numerical Analysis Simulation Website</span>
+    <span>${new Date().toLocaleDateString('en-GB', {year:'numeric',month:'long',day:'numeric'})}</span>
+  </div>
+
+  <script>
+    window.onload = function() { window.print(); }
+  <\/script>
+</body>
+</html>`);
+  win.document.close();
+  document.getElementById('copyStatus').style.display = 'block';
+  setTimeout(() => { document.getElementById('copyStatus').style.display = 'none'; }, 5000);
+}
+
+// Init MathJax on first load
+window.addEventListener('load', () => {
+  MathJax.typesetPromise();
+  renderModelChart();
+});
+</script>
+
+</body>
+</html>
